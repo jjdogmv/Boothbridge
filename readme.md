@@ -2,32 +2,25 @@
 
 # Boothbridge
 
-Boothbridge moves DJ playlists from one program to another. Each program keeps its collection in its own format, and the hours spent building a playlist are lost when you change program. Boothbridge reads those collections and writes them back out, with the cues, loops and beat grids it can carry across. It is not a DJ program and it does not mix. It works next to the programs it connects.
+I am a DJ, and I built Boothbridge for what I was missing: managing my playlists, keeping them in order and getting a key ready in a hurry. It is not a vibe-coded clone: behind it are hundreds of hours of architecture, analysis and research, with a hand from AI tools on the code.
 
-Gear that works should keep working, and a playlist should not be locked in one program. A CDJ-2000NXS2 can be loaded from a collection made in Traktor, VirtualDJ, Engine DJ or Mixxx, whichever you use today.
+It moves playlists from one DJ program to another, with the cues, loops and beat grids, and writes CDJ USB keys. It is not a DJ program: it works next to them.
 
 ![What comes across: hot cues and loops, beatgrid, keys, waveforms, artwork, playlists](images/features_across.svg)
 
-Reads: Traktor NML, rekordbox XML, VirtualDJ, iTunes or Music `Library.xml`, Denon Engine DJ, Mixxx, M3U and M3U8, a music folder, a CDJ USB key. The readers were tested on real libraries of Traktor, rekordbox, VirtualDJ, Engine DJ and Mixxx.
+Reads: Traktor, rekordbox XML, VirtualDJ, iTunes or Music, Denon Engine DJ, Mixxx, M3U, a music folder, a CDJ USB key.
 
-Writes: rekordbox XML, M3U8, Traktor NML, VirtualDJ lists, Mixxx, iTunes XML, CSV, JSON, PLS, XSPF, a ZIP backup, a CDJ USB key.
+Writes: rekordbox XML, Traktor, VirtualDJ, Mixxx, iTunes XML, M3U8, CSV, JSON, PLS, XSPF, a ZIP backup, a CDJ USB key.
 
-**K-Copy** makes a second CDJ key from the first, in the same program that wrote it. It checks the format of both keys, copies only what changed since the last time, then reads every file back from the key and compares it with the source. A file that is not identical is named. The two grids that fill up are a nod to the disk copiers of the Amiga.
+**K-Copy** makes a second CDJ key from the first: it copies only what changed, then reads everything back to check it. With the grids of the old Amiga disk copiers.
 
-Playlist and folder names that a CDJ key cannot take are listed when a collection opens, and corrected on the key.
+There is also a playlist and cue editor, beat grid detection, an ID tag editor, an audio check and a music browser. Playlist names a CDJ cannot take are spotted and fixed. English and French.
 
-It also has a playlist and cue editor, beat grid detection, an ID tag editor, an audio check and a music browser. The interface is in English and French. It runs on Windows (installer and portable build), and from source on macOS and Linux.
-
-Version 1.5.5. Boothbridge is free for personal and other noncommercial use. Companies and any commercial use: contact the author.
-
-## System requirements
-
-- Windows 10 or newer, 64-bit, for the installer and the portable build. On macOS and Linux, Boothbridge runs from source.
-- 64-bit processor with AVX (Intel Core i7-4930K or equivalent, or newer).
+Version 1.5.5. Free for personal and other noncommercial use; companies and commercial use, contact the author.
 
 ## Download
 
-The Windows installer and the portable build are on the [releases page](https://github.com/bsm3d/Boothbridge/releases/latest), with a `SHA256SUMS.txt` file to check them. The program is not code signed, so Windows SmartScreen or an antivirus may warn about it.
+Installer and portable build for Windows 10 or newer (64-bit, processor with AVX) on the [releases page](https://github.com/bsm3d/Boothbridge/releases/latest). The program is not signed, so Windows may ask you to confirm. On macOS and Linux it runs from source.
 
 ## Screenshots
 
@@ -101,11 +94,9 @@ for personal and other noncommercial use, see the licence below.
 
 Boothbridge reads and writes files that other programs use, for interoperability, following the rules in the European Union. The source code is available and free to inspect.
 
-The CDJ USB key is written by Boothbridge itself. rekordbox is not needed and takes no part in it. The export uses the original Device Library format, which AlphaTheta lists for the CDJ-2000NXS2 and older models, XDJ-700, XDJ-1000MK2, CDJ-900NXS2, XDJ-XZ, XDJ-RX3, XDJ-RR and CDJ-3000. The author tested it on a CDJ-2000NXS2 and an XDJ-700; test your own player before a gig. Players that read only the newer OneLibrary format (CDJ-3000X, XDJ-AZ, OPUS-QUAD, OMNIS-DUO) are not supported.
+The CDJ USB key is written by Boothbridge itself, without rekordbox. Tested on the CDJ-2000NXS2 and the XDJ-700. Players that read only the OneLibrary format (CDJ-3000X, XDJ-AZ, OPUS-QUAD, OMNIS-DUO) are not supported.
 
-Traktor and Native Instruments are trademarks of Native Instruments GmbH. rekordbox, Pioneer DJ and CDJ are trademarks of AlphaTheta Corporation. VirtualDJ is a registered trademark of Atomix Productions Inc. Denon DJ and Engine DJ are trademarks of inMusic Brands, Inc. iTunes and Apple Music are trademarks of Apple Inc. Mixxx is the name of the Mixxx open source project. Boothbridge is independent and not affiliated with or endorsed by any of them.
-
-Boothbridge is a noncommercial project made by one person in his free time, provided as is, without warranty. Back up your collection and keep the originals of your files.
+Traktor, rekordbox, Pioneer DJ, CDJ, VirtualDJ, Denon DJ, Engine DJ, iTunes, Apple Music and Mixxx belong to their owners. Boothbridge is independent, not affiliated with any of them, and comes without warranty: keep a backup of your collection.
 
 ## Credits
 
