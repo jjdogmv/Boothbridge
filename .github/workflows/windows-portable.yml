@@ -1,0 +1,89 @@
+name: Windows validation and portable build
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+      - 'fix/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portable:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            tests/requirements.txt
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: mingw-w64-ucrt-x86_64-gcc
+      - name: Configure MinGW UCRT64
+        shell: msys2 {0}
+        run: |
+          printf '%s\n' "$(cygpath -w /ucrt64/bin)" >> "$(cygpath -u "$GITHUB_PATH")"
+      - name: Install Python dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r tests/requirements.txt pyinstaller cython pyarmor
+      - name: Compile C++ core
+        shell: pwsh
+        run: |
+          $env:CC = (Get-Command gcc.exe -ErrorAction Stop).Source
+          $env:BB_CXX = (Get-Command g++.exe -ErrorAction Stop).Source
+          & $env:CC --version
+          & $env:BB_CXX --version
+          python compile_core.py --native
+      - name: Run regression tests
+        shell: pwsh
+        run: |
+          python -m pytest -q tests/test_traktor_smartlists.py tests/test_mp3time.py tests/test_export_fit.py tests/test_tree.py --junitxml=test-results.xml
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-test-results
+          path: test-results.xml
+          if-no-files-found: warn
+      - name: Build portable Windows package
+        shell: pwsh
+        run: |
+          $env:CC = (Get-Command gcc.exe -ErrorAction Stop).Source
+          $env:BB_CXX = (Get-Command g++.exe -ErrorAction Stop).Source
+          python build.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $zip = @(Get-ChildItem dist -Filter 'Portable_Boothbridge-*-win64*.zip')
+          if ($zip.Count -ne 1) { throw 'Expected exactly one portable ZIP' }
+          Get-FileHash -Algorithm SHA256 $zip[0].FullName |
+            ForEach-Object { "$($_.Hash.ToLowerInvariant())  $($zip[0].Name)" } |
+            Set-Content -Encoding ascii dist/SHA256SUMS.txt
+      - name: Upload experimental portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Boothbridge-fork-win64-${{ github.sha }}
+          path: |
+            dist/Portable_Boothbridge-*-win64*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
