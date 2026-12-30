@@ -226,6 +226,47 @@ def read_entry(e: ET.Element) -> Track:
     return t
 
 # ------------------------------------------------------------
+# Evaluate only the simple version-1 contains expressions we understand.
+# Keep the node kind and query so an NML export still has a dynamic smartlist.
+# Use the original PRIMARYKEY path, not a possibly relocated audio path.
+_SMART_CONTAINS = re.compile(r'\s*\$(FILEPATH|COMMENT)\s*%\s*"([^"]+)"\s*', re.IGNORECASE)
+_MAX_SMART_CHECKS = 10_000_000
+
+
+def resolve_smartlists(nodes: list[Node], by_key: dict[str, Track]) -> None:
+    def norm_path(value: str) -> str:
+        return value.replace("/:", "/").replace("/", "\\").casefold()
+
+    checks = refs = 0
+    cache = {}
+    for node in playlists(nodes):
+        if node.kind != "smartlist":
+            continue
+        match = _SMART_CONTAINS.fullmatch(node.query)
+        if not match:
+            log.warning("Unsupported Traktor smartlist expression: %s", node.name)
+            continue
+        field, value = match.groups()
+        field = field.upper()
+        needle = norm_path(value) if field == "FILEPATH" else value.casefold()
+        key = (field, needle)
+        if key not in cache:
+            if checks + len(by_key) > _MAX_SMART_CHECKS:
+                log.warning("Traktor smartlist evaluation limit reached: %s", node.name)
+                continue
+            checks += len(by_key)
+            cache[key] = [
+                track for path, track in by_key.items()
+                if needle in (norm_path(path) if field == "FILEPATH" else track.comment.casefold())
+            ]
+        matches = cache[key]
+        if refs + len(matches) > MAX_REFS:
+            log.warning("Traktor smartlist reference limit reached: %s", node.name)
+            continue
+        refs += len(matches)
+        node.tracks = list(matches)
+
+
 def read_nodes(parent: ET.Element, by_key: dict[str, Track], keyed: dict) -> list[Node]:
     out = []
     sub = parent.find("SUBNODES")
@@ -326,6 +367,7 @@ def read_stream(path: str, found: dict, cb, music_root: str, clean) -> list[Node
     if top is not None:
         rootnode = top.find("NODE")
         nodes = read_nodes(rootnode if rootnode is not None else top, by_key, keyed)
+    resolve_smartlists(nodes, by_key)
     # a collection holds tracks that are in no playlist: they come in a playlist of their own, as the other sources
     # give them, else a collection read and written again lost them
     if by_key and not any(p.name.casefold() == ALL_TRACKS.casefold() for p in playlists(nodes)):
