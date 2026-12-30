@@ -293,8 +293,7 @@ def read_nodes(parent: ET.Element, by_key: dict[str, Track], keyed: dict) -> lis
                 t = ref if isinstance(ref, Track) else by_key.get(ref)
                 if t is not None:
                     node.tracks.append(t)
-            if node.tracks:
-                out.append(node)
+            out.append(node)
         elif kind == "SMARTLIST":
             sl = n.find("SMARTLIST")
             if sl is None:

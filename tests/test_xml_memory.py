@@ -98,8 +98,7 @@ def old_nodes(parent, by_key):
                 t = by_key.get(pk.get("KEY", "")) if pk is not None else None
                 if t is not None:
                     node.tracks.append(t)
-            if node.tracks:
-                out.append(node)
+            out.append(node)
         elif kind == "SMARTLIST":
             sl = n.find("SMARTLIST")
             if sl is None:
