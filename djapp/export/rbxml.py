@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from .. import APP_NAME, AUTHOR, VERSION, keys
-from ..model import CUE, FADE_IN, FADE_OUT, LOAD, LOOP, Node, Track, unique_tracks
+from ..model import CUE, FADE_IN, FADE_OUT, GRID, LOAD, LOOP, Node, Track, unique_tracks
 from ..mp3time import to_decks
 from ..sources.rbxml import RB_COLORS
 from .common import clean, copy_tracks, start, where, write_xml
@@ -22,7 +22,7 @@ from .manifest import Manifest
 from ..i18n import tr
 
 # model cue kind -> POSITION_MARK Type
-_TYPES = {CUE: 0, FADE_IN: 1, FADE_OUT: 2, LOAD: 3, LOOP: 4}
+_TYPES = {CUE: 0, FADE_IN: 1, FADE_OUT: 2, GRID: 0, LOAD: 3, LOOP: 4}
 
 # rekordbox hot cue colours A..H as shown by default
 HOT_RGB = [
@@ -110,11 +110,11 @@ def track_el(t: Track, tid: int, path: str) -> ET.Element:
         )
 
     for c in t.cues:
-        if c.kind not in _TYPES:
+        if c.kind not in _TYPES or (c.kind == GRID and not 0 <= c.hotcue < 8):
             continue
         m = {
             "Name": clean(c.name),
-            "Type": str(_TYPES[c.kind]),
+            "Type": str(0 if c.kind == LOAD and 0 <= c.hotcue < 8 else _TYPES[c.kind]),
             "Start": f"{c.start / 1000:.6f}",
             "Num": str(c.hotcue if 0 <= c.hotcue < 8 else -1),
         }

@@ -14,7 +14,7 @@ import re
 import defusedxml.ElementTree as ET
 
 from .. import keys
-from ..model import CUE, GRID, LOOP, Cue, Node, Track, playlists
+from ..model import CUE, GRID, LOAD, LOOP, Cue, Node, Track, playlists
 from ..mp3time import to_audio
 from ..i18n import tr
 from . import (
@@ -36,6 +36,9 @@ log = logging.getLogger(__name__)
 
 # Traktor COLOR 1-7 -> rekordbox color id (1 pink ... 8 purple)
 COLOR_TO_RB = {1: 2, 2: 3, 3: 4, 4: 5, 5: 7, 6: 8, 7: 1}
+
+# Defaults by Traktor marker type, used only without an explicit colour.
+CUE_COLORS = {CUE: "#55B4D3", GRID: "#E1E1E1", LOAD: "#EFC000", LOOP: "#36B65B"}
 
 _CHAR_REF = re.compile(r"&#(x[0-9a-fA-F]+|[0-9]+);")
 
@@ -218,11 +221,17 @@ def read_entry(e: ET.Element) -> Track:
         if cue.kind == GRID:
             if t.grid is None:
                 t.grid = cue.start
-            continue
-        # AutoGrid and friends are not real cues, a LOOP without length is a plain cue
+            if not 0 <= cue.hotcue < 8:
+                continue
+        # A LOOP without length is a plain cue.
         if cue.kind == LOOP and cue.length <= 0:
             cue.kind = CUE
+        if not cue.color and 0 <= cue.hotcue < 8:
+            cue.color = CUE_COLORS.get(cue.kind, "")
         t.cues.append(cue)
+    # Keep an ordinary cue when a malformed collection assigns both to one pad.
+    occupied = {c.hotcue for c in t.cues if c.kind != GRID and c.hotcue >= 0}
+    t.cues = [c for c in t.cues if c.kind != GRID or c.hotcue not in occupied]
     return t
 
 # ------------------------------------------------------------

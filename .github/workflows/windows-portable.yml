@@ -57,7 +57,7 @@ jobs:
       - name: Run regression tests
         shell: pwsh
         run: |
-          python -m pytest -q tests/test_traktor_smartlists.py tests/test_mp3time.py tests/test_export_fit.py tests/test_tree.py --junitxml=test-results.xml
+          python -m pytest -q tests/test_traktor_smartlists.py tests/test_traktor_hotcues.py tests/test_mp3time.py tests/test_export_fit.py tests/test_tree.py --junitxml=test-results.xml
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4

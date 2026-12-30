@@ -128,8 +128,12 @@ def entry(t: Track, path: str) -> ET.Element:
         ET.SubElement(e, "MUSICAL_KEY", VALUE=str(t.key))
 
     cues = []
-    if t.grid is not None:
-        cues.append(("AutoGrid", GRID, t.grid, 0.0, 0, ""))
+    # The grid anchor is separate from the pads. Avoid duplicate grid marks
+    # and do not invent a pad for a grid with no assigned hot cue.
+    if t.grid is not None and not any(
+        c.kind == GRID and abs(c.start - t.grid) < 0.001 for c in t.cues
+    ):
+        cues.append(("AutoGrid", GRID, t.grid, 0.0, -1, ""))
     # the colour and the uuids below went in as they were: a control character in one of
     # them left a file Traktor cannot parse
     cues += [
