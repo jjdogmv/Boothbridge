@@ -306,6 +306,18 @@ class MainWindow(QMainWindow):
             lambda: self.remove_playlist(self.tree.currentItem()),
         )
         del_key.setContext(Qt.WidgetShortcut)
+        self.playlist_buttons = QWidget()
+        playlist_actions = QHBoxLayout(self.playlist_buttons)
+        playlist_actions.setContentsMargins(0, 0, 0, 0)
+        self.select_all_playlists = QPushButton(tr("Select all playlists"))
+        self.clear_playlists = QPushButton(tr("Uncheck all playlists"))
+        self.clear_playlists.setToolTip(tr("With none ticked, all playlists are exported."))
+        self.select_all_playlists.clicked.connect(lambda *_: self.set_playlist_checks(Qt.Checked))
+        self.clear_playlists.clicked.connect(lambda *_: self.set_playlist_checks(Qt.Unchecked))
+        playlist_actions.addWidget(self.select_all_playlists)
+        playlist_actions.addWidget(self.clear_playlists)
+        playlist_actions.addStretch(1)
+        self.playlist_buttons.setEnabled(False)
         self.info = QLabel(tr("No collection loaded"))
         self.info.setStyleSheet(f"color: {theme.FG_MUTED};")
 
@@ -380,6 +392,7 @@ class MainWindow(QMainWindow):
         lay = QVBoxLayout(w)
         lay.addWidget(paths)
         lay.addWidget(dest)
+        lay.addWidget(self.playlist_buttons)
         lay.addWidget(self.tree, 1)
         lay.addWidget(self.info)
         lay.addWidget(self.bar)
@@ -1225,6 +1238,7 @@ class MainWindow(QMainWindow):
         self.go.setEnabled(not on)
         self.stop.setEnabled(on)
         self.tree.setEnabled(not on)
+        self.playlist_buttons.setEnabled(not on and self.tree.topLevelItemCount() > 0)
         self.bar.setVisible(True)
         self.phase = ""
         self.verify_bar.setValue(0)
@@ -1432,6 +1446,20 @@ class MainWindow(QMainWindow):
             if id(it.data(0, Qt.UserRole)) in opened:
                 it.setExpanded(True)
         self.tree.blockSignals(False)
+        self.playlist_buttons.setEnabled(self.tree.isEnabled() and self.tree.topLevelItemCount() > 0)
+
+    def set_playlist_checks(self, state):
+        if not self.tree.isEnabled() or self.tree_busy():
+            return
+        # Auto-tristate folders propagate the check state to their children.
+        # Avoid recalculating the export selection for every changed row.
+        blocked = self.tree.blockSignals(True)
+        try:
+            for i in range(self.tree.topLevelItemCount()):
+                self.tree.topLevelItem(i).setCheckState(0, state)
+        finally:
+            self.tree.blockSignals(blocked)
+        self.selection_changed()
 
     def selection_changed(self, *_):
         sel = self.selected()

@@ -107,6 +107,30 @@ class PlaylistTreeTests(unittest.TestCase):
             self.main.remove_playlist(self.item(node))
         return ask, warn
 
+    def test_bulk_playlist_check_buttons(self):
+        empty = Node("playlist", "Empty")
+        nested = Node("folder", "Nested", children=[empty])
+        self.crates.children.append(nested)
+        self.main.fill_tree()
+        self.assertTrue(self.main.select_all_playlists.isEnabled())
+        self.main.select_all_playlists.click()
+        for node in (self.crates, self.alpha, self.beta, nested, empty,
+                     self.gamma, self.solo, self.delta):
+            self.assertEqual(self.item(node).checkState(0), Qt.Checked)
+        self.assertEqual([p.name for p in playlists(self.main.selected())], self.names())
+        self.item(self.alpha).setCheckState(0, Qt.Unchecked)
+        self.assertEqual(self.item(self.crates).checkState(0), Qt.PartiallyChecked)
+        self.main.clear_playlists.click()
+        for node in (self.crates, self.alpha, self.beta, nested, empty,
+                     self.gamma, self.solo, self.delta):
+            self.assertEqual(self.item(node).checkState(0), Qt.Unchecked)
+        # Existing semantics: no ticks means export the entire collection.
+        self.assertIs(self.main.selected(), self.main.nodes)
+        self.main.busy(True)
+        self.assertFalse(self.main.select_all_playlists.isEnabled())
+        self.main.busy(False)
+        self.assertTrue(self.main.select_all_playlists.isEnabled())
+
     # ---- model helper
 
     def test_detach_finds_the_node_in_a_folder_and_leaves_its_tracks(self):
