@@ -446,6 +446,7 @@ class MainWindow(QMainWindow):
                 (tr("Check collection..."), "Ctrl+K", self.check),
                 (tr("Verify audio files..."), "", self.check_audio),
                 (tr("&Verify an export..."), "Ctrl+Shift+V", self.verify_export),
+                (tr("Compare rekordbox XML exports..."), None, self.compare_rbxml),
                 None,
                 (tr("Backup"), "", self.open_backup),
                 None,
@@ -2231,6 +2232,48 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, tr("Eject"), msg)
 
     # ---- verification
+
+    def compare_rbxml(self):
+        if not self.idle():
+            return
+        from ..export import rbdelta
+
+        start = self.out.text().strip()
+        previous, _ = QFileDialog.getOpenFileName(
+            self, tr("Previous successfully imported Boothbridge XML"), start, "XML (*.xml)")
+        if not previous:
+            return
+        current, _ = QFileDialog.getOpenFileName(
+            self, tr("Current complete Boothbridge XML"), start, "XML (*.xml)")
+        if not current:
+            return
+        out = QFileDialog.getExistingDirectory(self, tr("Folder for incremental export"), start)
+        if not out:
+            return
+        self.busy(True)
+        self.job = Job(rbdelta.generate, previous, current, out)
+        self.job.progress.connect(self.on_progress)
+        self.job.done.connect(self.rbxml_compared)
+        self.job.failed.connect(self.export_failed)
+        self.job.cancelled.connect(lambda *_: self.status.setText(tr("Cancelled")))
+        self.job.finished.connect(self.job_over)
+        self.job.start()
+
+    def rbxml_compared(self, result):
+        report, folder = result
+        self.bar.setValue(100)
+        self.status.setText(tr("Done"))
+        QMessageBox.information(self, tr("Compare rekordbox XML exports..."),
+            tr("New tracks: {a}\\nChanged tracks: {c}\\nRemoved tracks: {r}\\n"
+               "New playlists: {p}\\nChanged playlists: {q}\\nRemoved playlists: {s}\\n"
+               "Playlist tree changed: {tree}\\n\\n"
+               "Import only new/changed tracks from the delta XML. "
+               "Use the full current XML to update playlists. "
+               "No removals are applied.\\n\\n{folder}",
+               a=len(report["new_tracks"]), c=len(report["changed_tracks"]),
+               r=len(report["removed_tracks"]), p=len(report["new_playlists"]),
+               q=len(report["changed_playlists"]), s=len(report["removed_playlists"]),
+               tree=report["tree_changed"], folder=folder))
 
     def verify_export(self):
         if self.job is not None or self.key_reading():
