@@ -7,3 +7,11 @@
 5. In rekordbox import the delta collection tracks, accepting updates only after checking the preview. For new/changed playlists use the full current XML and verify existing playlist replacement behavior in your version of rekordbox. Review removals manually; nothing is deleted. Save the new full XML as baseline only after verifying the updates. Do not import an empty delta.
    
 This is a non-destructive comparison and delta generator, not direct database synchronization. XML import behavior and retention of analysis must be verified in rekordbox. Use full snapshots with the same scope/options; comparison cannot prove that they were imported or came from the same source. Duplicate paths/IDs or ambiguous playlist paths are refused. No personal collection is part of the repository.
+
+## Initial import acceptance check
+
+- Back up the existing rekordbox library first; keep the original collection and audio untouched.
+- Disable automatic BPM/grid analysis for existing analysed tracks before testing XML updates, if the installed version allows it. Do not select re-analysis of the entire collection.
+- Import a few representative tracks from the XML browser: a previously missing cue, a loop, and two files with the same audio fingerprint but different paths. Check the actual pad assignments, colours, cue positions and loop duration.
+- Import the complete collection and playlist tree only after the sample succeeds. Check empty playlists, nested folders, order, and existing playlists. Export a fresh native rekordbox XML for an independent comparison by path. Track IDs can differ; native BPM/grid data may also contain additional analysis.
+- Do not use the generated complete snapshot as the next baseline until the import has been verified. A generated XML is not proof of an applied update.

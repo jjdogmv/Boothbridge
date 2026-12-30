@@ -2264,12 +2264,12 @@ class MainWindow(QMainWindow):
         self.bar.setValue(100)
         self.status.setText(tr("Done"))
         QMessageBox.information(self, tr("Compare rekordbox XML exports..."),
-            tr("New tracks: {a}\\nChanged tracks: {c}\\nRemoved tracks: {r}\\n"
-               "New playlists: {p}\\nChanged playlists: {q}\\nRemoved playlists: {s}\\n"
-               "Playlist tree changed: {tree}\\n\\n"
+            tr("New tracks: {a}\nChanged tracks: {c}\nRemoved tracks: {r}\n"
+               "New playlists: {p}\nChanged playlists: {q}\nRemoved playlists: {s}\n"
+               "Playlist tree changed: {tree}\n\n"
                "Import only new/changed tracks from the delta XML. "
                "Use the full current XML to update playlists. "
-               "No removals are applied.\\n\\n{folder}",
+               "No removals are applied.\n\n{folder}",
                a=len(report["new_tracks"]), c=len(report["changed_tracks"]),
                r=len(report["removed_tracks"]), p=len(report["new_playlists"]),
                q=len(report["changed_playlists"]), s=len(report["removed_playlists"]),

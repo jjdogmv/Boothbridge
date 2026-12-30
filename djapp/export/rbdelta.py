@@ -13,6 +13,7 @@ from pathlib import Path
 
 import defusedxml.ElementTree as SafeET
 
+from .. import APP_NAME
 from ..sources import check_size, MAX_TRACKS, MAX_CUES, MAX_NODES, MAX_REFS
 from ..sources.rbxml import url_to_path
 from .common import write_xml
@@ -44,7 +45,7 @@ def read_snapshot(path, cancel=None):
     root = SafeET.parse(path).getroot()
     product = root.find("PRODUCT")
     if (root.tag != "DJ_PLAYLISTS" or product is None
-            or product.get("Name") != "Boothbridge"):
+            or product.get("Name") != APP_NAME):
         raise ValueError("Choose complete Boothbridge rekordbox XML exports, not a native rekordbox export.")
     col = root.find("COLLECTION")
     top = root.find("PLAYLISTS/NODE")
