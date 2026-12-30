@@ -81,8 +81,24 @@ class TreeTests(unittest.TestCase):
             "export.pdb", "exportlibrary.db", "master.db", "exportext.pdb", "djprofile.nxs",
         ):
             self.assertNotIn(bad, names)
+        # The public README embeds these seven upstream screenshots.
+        # Allow only these exact paths, not arbitrary PNG files or folders.
+        documentation_pngs = {
+            "images/screenshot_browser.png",
+            "images/screenshot_cues.png",
+            "images/screenshot_kcopy.png",
+            "images/screenshot_main.png",
+            "images/screenshot_player_settings.png",
+            "images/screenshot_playlist.png",
+            "images/screenshot_tags.png",
+        }
         for suffix in (".pdb", ".dat", ".ext", ".mp3", ".flac", ".wav", ".aiff", ".nml", ".png"):
-            found = [p for p in shipped() if p.suffix.lower() == suffix and p.name != "icon.png"]
+            found = [
+                p for p in shipped()
+                if p.suffix.lower() == suffix
+                and p.name != "icon.png"
+                and not (suffix == ".png" and p.relative_to(ROOT).as_posix() in documentation_pngs)
+            ]
             self.assertEqual(found, [], suffix)
 
     def test_the_gitignore_keeps_the_personal_files_out(self):
