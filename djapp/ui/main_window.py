@@ -46,7 +46,7 @@ from ..export.cdj.pdbwrite import formats_of, untyped
 from ..export.files import Cancelled, Report
 from ..i18n import tr
 from ..i18n import trn
-from ..model import Node, detach, playlists, prune, unique_tracks, without_history
+from ..model import Node, detach, playlists, prune, track_path_identity, track_uid, unique_tracks, without_history
 from ..sources import project
 from . import formatbox, support, theme, worker
 from .audiocheck import AudioCheck
@@ -329,6 +329,10 @@ class MainWindow(QMainWindow):
         )
         self.copy = QCheckBox(tr("Copy audio"))
         self.copy.setChecked(cfg["copy_music"])
+        self.preserve_paths = QCheckBox(tr("Preserve individual file paths"))
+        self.preserve_paths.setChecked(cfg.get("rb_preserve_paths", False))
+        self.preserve_paths.setToolTip(tr("Rekordbox XML: keep files in different paths even if their AUDIO_ID matches."))
+        self.preserve_paths.toggled.connect(self.selection_changed)
         self.verify = QCheckBox(tr("Verify the copy (SHA-256)"))
         self.verify.setToolTip(
             tr(
@@ -355,6 +359,7 @@ class MainWindow(QMainWindow):
         d.addWidget(QLabel(tr("Export")), 1, 0)
         d.addLayout(opts, 1, 1, 1, 3)
         d.addWidget(self.key_row, 2, 1)
+        d.addWidget(self.preserve_paths, 3, 1, 1, 3)
         # same widths in both groups so the fields line up
         for col in (0, 3):
             wide = max(
@@ -1228,6 +1233,7 @@ class MainWindow(QMainWindow):
     def format_changed(self, fmt: str):
         cdj = fmt == "CDJ/USB"
         self.copy.setEnabled(not cdj)
+        self.preserve_paths.setVisible(fmt == "Rekordbox XML")
         if cdj:
             self.copy.setChecked(True)
         self.out_changed()
@@ -1238,6 +1244,7 @@ class MainWindow(QMainWindow):
         self.go.setEnabled(not on)
         self.stop.setEnabled(on)
         self.tree.setEnabled(not on)
+        self.preserve_paths.setEnabled(not on)
         self.playlist_buttons.setEnabled(not on and self.tree.topLevelItemCount() > 0)
         self.bar.setVisible(True)
         self.phase = ""
@@ -1463,14 +1470,12 @@ class MainWindow(QMainWindow):
 
     def selection_changed(self, *_):
         sel = self.selected()
-        n = (
-            len(unique_tracks(sel))
-            if sel is not self.nodes
-            else len(unique_tracks(self.nodes))
-        )
+        by_path = (formatbox.name(self.fmt) == "Rekordbox XML"
+                   and self.preserve_paths.isChecked())
+        n = len(unique_tracks(sel, track_path_identity if by_path else track_uid))
         self.status.setText(
             tr("{n} tracks selected", n=n)
-            if sel is not self.nodes
+            if sel is not self.nodes or by_path
             else tr("Everything selected")
         )
 
@@ -1782,6 +1787,7 @@ class MainWindow(QMainWindow):
             output_path=self.out.text(),
             export_format=formatbox.name(self.fmt),
             copy_music=self.copy.isChecked(),
+            rb_preserve_paths=self.preserve_paths.isChecked(),
             verify_copy=self.verify.isChecked(),
         )
         return self.cfg

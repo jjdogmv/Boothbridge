@@ -126,8 +126,12 @@ def run(
         if rep is None:
             module, name = WRITERS[fmt]
             writer = getattr(importlib.import_module(f".{module}", __package__), name)
+            extra = {}
+            if fmt == "Rekordbox XML":
+                extra["preserve_paths"] = cfg.get("rb_preserve_paths", False) is True
             rep = writer(
-                nodes, out, cfg["copy_music"], cfg["verify_copy"], progress, cancel, man
+                nodes, out, cfg["copy_music"], cfg["verify_copy"], progress, cancel, man,
+                **extra,
             )
     except NoRoom:
         # refused before anything was written: the checksums of the export that is there go back

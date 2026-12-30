@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from .. import APP_NAME, AUTHOR, VERSION, keys
-from ..model import CUE, FADE_IN, FADE_OUT, GRID, LOAD, LOOP, Node, Track, unique_tracks
+from ..model import CUE, FADE_IN, FADE_OUT, GRID, LOAD, LOOP, Node, Track, track_path_identity, track_uid, unique_tracks
 from ..mp3time import to_decks
 from ..sources.rbxml import RB_COLORS
 from .common import clean, copy_tracks, start, where, write_xml
@@ -128,15 +128,15 @@ def track_el(t: Track, tid: int, path: str) -> ET.Element:
         ET.SubElement(el, "POSITION_MARK", m)
     return el
 
-def node_el(n: Node, ids: dict[str, int]) -> ET.Element:
+def node_el(n: Node, ids: dict[str, int], identity=track_uid) -> ET.Element:
     if n.is_folder:
         el = ET.Element(
             "NODE", Type="0", Name=clean(n.name), Count=str(len(n.children))
         )
         for c in n.children:
-            el.append(node_el(c, ids))
+            el.append(node_el(c, ids, identity))
         return el
-    keys_ = [ids[t.uid] for t in n.tracks if t.uid in ids]
+    keys_ = [ids[identity(t)] for t in n.tracks if identity(t) in ids]
     el = ET.Element(
         "NODE", Name=clean(n.name), Type="1", KeyType="0", Entries=str(len(keys_))
     )
@@ -153,10 +153,12 @@ def export(
     progress=None,
     cancel: threading.Event | None = None,
     man: Manifest | None = None,
+    *, preserve_paths: bool = False,
 ) -> Report:
     cb = progress or (lambda pct, msg: None)
     os.makedirs(out, exist_ok=True)
-    rep = start(nodes, os.path.join(out, "rekordbox.xml"))
+    identity = track_path_identity if preserve_paths else track_uid
+    rep = start(nodes, os.path.join(out, "rekordbox.xml"), identity=identity)
     moved = {}
     if copy:
         moved = copy_tracks(
@@ -167,21 +169,22 @@ def export(
             lambda i, n, info="": cb(80 * i // n, tr("Copying audio files {i}/{n} {info}", i=i, n=n, info=info).strip()),
             cancel,
             man,
+            identity=identity,
         )
 
     root = ET.Element("DJ_PLAYLISTS", Version="1.0.0")
     ET.SubElement(root, "PRODUCT", Name=APP_NAME, Version=VERSION, Company=AUTHOR)
-    tracks = unique_tracks(nodes)
+    tracks = unique_tracks(nodes, identity)
     col = ET.SubElement(root, "COLLECTION", Entries=str(len(tracks)))
     ids = {}
     for i, t in enumerate(tracks, 1):
-        ids[t.uid] = i
-        col.append(track_el(t, i, where(t, moved)))
+        ids[identity(t)] = i
+        col.append(track_el(t, i, where(t, moved, identity=identity)))
 
     pls = ET.SubElement(root, "PLAYLISTS")
     top = ET.SubElement(pls, "NODE", Type="0", Name="ROOT", Count=str(len(nodes)))
     for n in nodes:
-        top.append(node_el(n, ids))
+        top.append(node_el(n, ids, identity))
 
     keep_original(rep.path, man)
     write_xml(root, rep.path, '<?xml version="1.0" encoding="UTF-8"?>')

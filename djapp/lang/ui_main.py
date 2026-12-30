@@ -111,6 +111,8 @@ CATALOG = {
         "Tick the playlists to export. With none ticked, all of them are exported.\nDouble-click a playlist to open it, right click to rename or remove it.": "Cochez les playlists à exporter. Si aucune n'est cochée, toutes sont exportées.\nDouble-cliquez sur une playlist pour l'ouvrir, clic droit pour la renommer ou la retirer.",
         "No collection loaded": "Aucune collection chargée",
         "Copy audio": "Copier l'audio",
+        "Preserve individual file paths": "Conserver les chemins individuels des fichiers",
+        "Rekordbox XML: keep files in different paths even if their AUDIO_ID matches.": "Rekordbox XML : conserver les fichiers de chemins différents même si leur AUDIO_ID est identique.",
         "Verify the copy (SHA-256)": "Vérifier la copie (SHA-256)",
         "After the export, read every file back from the USB key (not from the system cache) and compare\nits SHA-256 to the source: all the tracks are there and intact.\nTools > Verify an export does it again later.": "Après l'export, relit chaque fichier depuis la clé USB (pas depuis le cache du système) et compare\nson SHA-256 à la source : tous les morceaux sont présents et intacts.\nOutils > Vérifier un export le refait plus tard.",
         "Export": "Export",

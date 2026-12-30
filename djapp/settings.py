@@ -66,6 +66,7 @@ DEFAULTS = {
     "language": "",  # empty until the first start has asked
     "export_format": "Rekordbox XML",
     "copy_music": True,
+    "rb_preserve_paths": False,  # rekordbox XML: keep distinct source file paths
     "verify_copy": True,
     # CDJ/USB: "keep" the playlists already on the key, or "replace" them all
     "key_mode": "keep",

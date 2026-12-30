@@ -10,7 +10,7 @@ import re
 import threading
 import xml.etree.ElementTree as ET
 
-from ..model import Node, Track, unique_tracks
+from ..model import Node, Track, track_uid, unique_tracks
 from .files import Planner, Report, check_room, copy_all, present, safe_name, same_content
 from .manifest import Manifest, replace
 
@@ -48,8 +48,8 @@ def folder_name(name: str, ext: str) -> str:
     s = safe_name(name, NAME_LIMIT)
     return s + "_" if s.lower().endswith(ext) else s
 
-def start(nodes: list[Node], path: str) -> Report:
-    tracks = unique_tracks(nodes)
+def start(nodes: list[Node], path: str, *, identity=track_uid) -> Report:
+    tracks = unique_tracks(nodes, identity)
     return Report(
         tracks=len(tracks),
         path=path,
@@ -65,10 +65,11 @@ def copy_tracks(
     progress=None,
     cancel: threading.Event | None = None,
     man: Manifest | None = None,
+    *, identity=track_uid,
 ) -> dict[str, str]:
     plan = Planner()
     moved, jobs = {}, []
-    for t in unique_tracks(nodes):
+    for t in unique_tracks(nodes, identity):
         if not present(t):
             continue
 
@@ -88,11 +89,11 @@ def copy_tracks(
             fits,
         )
         dst = os.path.join(out, rel)
-        moved[t.uid] = dst
+        moved[identity(t)] = dst
         jobs.append((t.path, dst))
     check_room(jobs)
     rep.errors += copy_all(jobs, verify, cancel, progress, man)
     return moved
 
-def where(t: Track, moved: dict[str, str]) -> str:
-    return moved.get(t.uid, t.path)
+def where(t: Track, moved: dict[str, str], *, identity=track_uid) -> str:
+    return moved.get(identity(t), t.path)

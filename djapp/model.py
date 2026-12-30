@@ -9,7 +9,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import os
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
 # Traktor CUE_V2 TYPE values
@@ -128,12 +129,25 @@ def without_history(nodes: list[Node]) -> list[Node]:
         return nodes
     return [n for n in nodes if n.uuid != HISTORY]
 
-def unique_tracks(nodes: list[Node]) -> list[Track]:
+def track_uid(t: Track) -> str:
+    return t.uid
+
+
+def track_path_identity(t: Track) -> str:
+    # Normalize according to the host filesystem (Windows is case-insensitive).
+    # Do not resolve symlinks or merge different files sharing an audio fingerprint.
+    if t.path:
+        return "path:" + os.path.normcase(os.path.normpath(t.path))
+    return "uid:" + t.uid
+
+
+def unique_tracks(nodes: list[Node], identity: Callable[[Track], str] = track_uid) -> list[Track]:
     seen, out = set(), []
     for pl in playlists(nodes):
         for t in pl.tracks:
-            if t.uid not in seen:
-                seen.add(t.uid)
+            key = identity(t)
+            if key not in seen:
+                seen.add(key)
                 out.append(t)
     return out
 
